@@ -1,0 +1,62 @@
+name: release-linux
+on:
+  push:
+    branches: ["main"]
+    paths-ignore: ["**/*.md", "**/*.yml"]
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 16
+      - name: Cache dependencies
+        id: cache-nodemodules
+        uses: actions/cache@v3
+        with:
+          path: client/desktop/node_modules
+          key: linux-build-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: linux-build-
+      - name: Install dependencies
+        if: steps.cache-nodemodules.outputs.cache-hit != 'true'
+        working-directory: client/desktop/
+        run: npm ci
+      - name: Build
+        working-directory: client/desktop/
+        run: npm run build
+      - name: Package Linux build
+        working-directory: client/desktop/
+        run: tar -zcf Chess.com-Linux.tar.gz build
+      - name: Upload artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: Chess.com-Linux
+          path: client/desktop/Chess.com-Linux.tar.gz
+          retention-days: 7
+  release:
+    needs: build-linux
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Linux artifact
+        uses: actions/download-artifact@v2
+        with:
+          name: Chess.com-Linux
+      - name: Create release tag
+        id: create_tag
+        run: echo "::set-output name=tag::$(date +%Y.%m.%d.%H%M%S)"
+      - name: Create GitHub release
+        id: create_release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.create_tag.outputs.tag }}
+          generate_release_notes: true
+          files: Chess.com-Linux.tar.gz
+      - name: Publish release
+        uses: eregon/publish-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          release_id: ${{ steps.create_release.outputs.id }}
