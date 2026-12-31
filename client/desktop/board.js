@@ -37,14 +37,14 @@ const READ_BOARD_SCRIPT = `(() => {
   const flipped = ranks.length >= 2 && ranks[0].text === '1';
 
   let turn = board.getAttribute('data-turn');
-  if (turn !== 'w' && turn !== 'b') {
-    const active = document.querySelector('.board-layout-player.active, .board-layout-player [class*="active"], #player-top.active, #player-bottom.active');
-    if (active) {
-      const isTop = active.id === 'player-top' || !!active.closest('#board-layout-player-top, #player-top');
-      turn = (isTop !== flipped) ? 'b' : 'w';
-    }
-  }
   if (turn !== 'w' && turn !== 'b') turn = null;
+
+  const highlights = [...new Set([...board.querySelectorAll('.highlight')]
+    .map((el) => {
+      const m = (typeof el.className === 'string' ? el.className : '').match(/\\bsquare-([1-8])([1-8])\\b/);
+      return m ? 'abcdefgh'[Number(m[1]) - 1] + m[2] : null;
+    })
+    .filter(Boolean))];
 
   const has = (sq) => grid[8 - Number(sq[1])][sq.charCodeAt(0) - 97];
   let castling = '';
@@ -66,7 +66,7 @@ const READ_BOARD_SCRIPT = `(() => {
     return out;
   }).join('/');
 
-  return { placement, castling: castling || '-', turn, flipped };
+  return { placement, castling: castling || '-', turn, flipped, highlights };
 })()`;
 
 const ARROW_SCRIPT = `(({ from, to, flipped }) => {
@@ -138,6 +138,19 @@ const CLEAR_ARROW_SCRIPT = `(() => {
   return count;
 })()`;
 
+function fenToGrid(placement) {
+  const grid = {};
+  placement.split('/').forEach((row, rowIndex) => {
+    const rank = 8 - rowIndex;
+    let file = 0;
+    for (const ch of row) {
+      if (/\d/.test(ch)) file += Number(ch);
+      else grid['abcdefgh'[file] + rank] = ch, file++;
+    }
+  });
+  return grid;
+}
+
 class BoardTracker {
   constructor(win, onChange) {
     this.win = win;
@@ -171,10 +184,23 @@ class BoardTracker {
       this.flipped = !!state.flipped;
 
       let turn = state.turn;
+      if (!turn && this.lastPlacement) {
+        // Infer side to move from the last move: the origin square (highlighted by
+        // chess.com) was occupied before and is empty now; the mover's opponent plays next.
+        const prev = fenToGrid(this.lastPlacement);
+        const curr = fenToGrid(state.placement);
+        const candidates = [...(state.highlights || [])];
+        for (let rank = 1; rank <= 8; rank++) {
+          for (const file of 'abcdefgh') {
+            const sq = file + rank;
+            if (prev[sq] !== curr[sq] && !candidates.includes(sq)) candidates.push(sq);
+          }
+        }
+        const origin = candidates.find((sq) => prev[sq] && !curr[sq]);
+        if (origin) turn = prev[origin] === prev[origin].toUpperCase() ? 'b' : 'w';
+      }
       if (!turn) {
-        if (this.lastPlacement === state.placement && this.lastTurn) turn = this.lastTurn;
-        else if (this.lastPlacement && this.lastTurn) turn = this.lastTurn === 'w' ? 'b' : 'w';
-        else turn = 'w';
+        turn = (this.lastPlacement === state.placement && this.lastTurn) ? this.lastTurn : 'w';
       }
       const fen = `${state.placement} ${turn} ${state.castling} - 0 1`;
       if (validateFen(fen).ok && fen !== this.lastFen) {
