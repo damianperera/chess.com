@@ -24,10 +24,10 @@
 ## Stockfish engine analysis
 The app bundles [Stockfish 19 Lite WASM](https://github.com/nmrugg/stockfish.js) for offline local analysis.
 
-- Press `Cmd/Ctrl+Shift+B` (or **View → Chess.com Analysis Board**) to jump to a chess.com board, then `Cmd/Ctrl+Shift+A` (or **View → Engine Analysis (Stockfish)**) to open the analysis window.
-- The board reader follows the chess.com board automatically: piece placement, side to move, and board orientation are read from the rendered board, and a green arrow for Stockfish's best move is drawn directly over the chess.com board.
-- `Cmd/Ctrl+Shift+F` (**View → Analyze FEN from Clipboard**) opens the analysis window with a FEN copied from your clipboard.
-- In the analysis window you can also edit the FEN, play moves on the local board, and toggle **Follow chess.com board**, **Auto-analyze**, and **Arrow on chess.com**.
+- The board reader follows the chess.com board automatically: piece placement, side to move, and board orientation are read from the rendered board, and a green arrow for Stockfish's best move is drawn directly over the main window's board — no extra window or shortcut needed.
+- Press `Cmd/Ctrl+Shift+B` (or **View → Chess.com Analysis Board**) to jump to a board if you're on the homepage.
+- Toggle **View → Auto-analyze Best Move** and **View → Show Best-Move Arrow** to turn the automatic analysis/overlay on or off.
+- **View → Engine Analysis Window (Stockfish)** opens an optional detailed panel (eval bar, PV, FEN input, local board); `Cmd/Ctrl+Shift+F` (**Analyze FEN from Clipboard**) opens it with a copied FEN.
 
 Castling rights and en-passant targets are inferred from the visible pieces (chess.com does not expose them in the DOM), so those edge cases may be inaccurate during analysis.
 

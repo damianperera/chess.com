@@ -12,11 +12,14 @@ const { StockfishEngine } = require('./engine');
 const { BoardTracker } = require('./board');
 
 const APP_URL = 'https://www.chess.com/';
+const ANALYSIS_DEPTH = 16;
 const FEN_PATTERN = /[rnbqkpRNBQKP1-8]{1,8}(?:\/[rnbqkpRNBQKP1-8]{1,8}){7} [wb] [KQkq-]{1,4} [a-h1-8-] \d+ \d+/;
 
 let win = null;
 let analysisWindow = null;
 let boardTracker = null;
+let autoAnalyze = true;
+let lastAnalyzedFen = null;
 const engine = new StockfishEngine();
 
 engine.onLine((line) => {
@@ -28,6 +31,19 @@ engine.onLine((line) => {
     analysisWindow.webContents.send('engine:line', line);
   }
 });
+
+async function analyzeFen(fen) {
+  if (!autoAnalyze || !fen || fen === lastAnalyzedFen) return;
+  lastAnalyzedFen = fen;
+  if (boardTracker) boardTracker.clearArrow();
+  try {
+    await engine.send('ucinewgame');
+    await engine.send(`position fen ${fen}`);
+    await engine.send(`go depth ${ANALYSIS_DEPTH}`);
+  } catch {
+    lastAnalyzedFen = null;
+  }
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -52,6 +68,7 @@ function createWindow() {
   win.loadURL(APP_URL);
 
   boardTracker = new BoardTracker(win, ({ fen, flipped }) => {
+    analyzeFen(fen);
     if (analysisWindow && !analysisWindow.isDestroyed()) {
       analysisWindow.webContents.send('board:update', { fen, flipped });
     }
@@ -110,8 +127,30 @@ function buildMenu() {
           click: () => win.loadURL('https://www.chess.com/analysis'),
         },
         {
-          label: 'Engine Analysis (Stockfish)',
-          accelerator: 'CmdOrCtrl+Shift+A',
+          label: 'Auto-analyze Best Move',
+          type: 'checkbox',
+          checked: true,
+          click: (item) => {
+            autoAnalyze = item.checked;
+            lastAnalyzedFen = null;
+            if (autoAnalyze) {
+              if (boardTracker && boardTracker.lastFen) analyzeFen(boardTracker.lastFen);
+            } else if (boardTracker) {
+              boardTracker.setBestMove(null);
+              boardTracker.clearArrow();
+            }
+          },
+        },
+        {
+          label: 'Show Best-Move Arrow',
+          type: 'checkbox',
+          checked: true,
+          click: (item) => {
+            if (boardTracker) boardTracker.setShowArrow(item.checked);
+          },
+        },
+        {
+          label: 'Engine Analysis Window (Stockfish)',
           click: () => openAnalysisWindow(),
         },
         {
