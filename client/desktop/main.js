@@ -105,6 +105,11 @@ function buildMenu() {
         { role: 'toggleDevTools' },
         { type: 'separator' },
         {
+          label: 'Chess.com Analysis Board',
+          accelerator: 'CmdOrCtrl+Shift+B',
+          click: () => win.loadURL('https://www.chess.com/analysis'),
+        },
+        {
           label: 'Engine Analysis (Stockfish)',
           accelerator: 'CmdOrCtrl+Shift+A',
           click: () => openAnalysisWindow(),

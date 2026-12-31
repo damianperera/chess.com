@@ -24,7 +24,7 @@
 ## Stockfish engine analysis
 The app bundles [Stockfish 19 Lite WASM](https://github.com/nmrugg/stockfish.js) for offline local analysis.
 
-- Press `Cmd/Ctrl+Shift+A` (or **View → Engine Analysis (Stockfish)**) to open the analysis window.
+- Press `Cmd/Ctrl+Shift+B` (or **View → Chess.com Analysis Board**) to jump to a chess.com board, then `Cmd/Ctrl+Shift+A` (or **View → Engine Analysis (Stockfish)**) to open the analysis window.
 - The board reader follows the chess.com board automatically: piece placement, side to move, and board orientation are read from the rendered board, and a green arrow for Stockfish's best move is drawn directly over the chess.com board.
 - `Cmd/Ctrl+Shift+F` (**View → Analyze FEN from Clipboard**) opens the analysis window with a FEN copied from your clipboard.
 - In the analysis window you can also edit the FEN, play moves on the local board, and toggle **Follow chess.com board**, **Auto-analyze**, and **Arrow on chess.com**.
