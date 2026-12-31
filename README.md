@@ -21,12 +21,25 @@
  - 64 bit (x64): [Chess.com-Windows-x64.tar.gz](https://github.com/damianperera/chess.com/releases/latest/download/Chess.com-Windows-x64.tar.gz)
 2. Open the `Chess.com.exe` file within the extracted folder
 
+## Stockfish engine analysis
+The app bundles [Stockfish 19 Lite WASM](https://github.com/nmrugg/stockfish.js) for offline local analysis.
+
+- Press `Cmd/Ctrl+Shift+A` (or **View → Engine Analysis (Stockfish)**) to open the analysis window.
+- The board reader follows the chess.com board automatically: piece placement, side to move, and board orientation are read from the rendered board, and a green arrow for Stockfish's best move is drawn directly over the chess.com board.
+- `Cmd/Ctrl+Shift+F` (**View → Analyze FEN from Clipboard**) opens the analysis window with a FEN copied from your clipboard.
+- In the analysis window you can also edit the FEN, play moves on the local board, and toggle **Follow chess.com board**, **Auto-analyze**, and **Arrow on chess.com**.
+
+Castling rights and en-passant targets are inferred from the visible pieces (chess.com does not expose them in the DOM), so those edge cases may be inaccurate during analysis.
+
+The bundled Stockfish engine is licensed under GPL-3.0; see `client/desktop/licenses/STOCKFISH-GPL-3.0.txt`.
+
 ## Development
 Requires Node.js 22.12.0 or newer.
 
 ```sh
 cd client/desktop
 npm ci
-npm start       # launch the app
-npm run build   # package for the current platform
+npm start              # launch the app
+npm run build          # package for the current platform
+npm run build:analysis # regenerate analysis/vendor/chess.js after upgrading chess.js
 ```
