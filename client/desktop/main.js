@@ -1,17 +1,42 @@
-const {app, BrowserWindow, Menu} = require('electron')
-  const path = require('path')
-  const url = require('url')  
+const { app, BrowserWindow, Menu, shell } = require('electron');
 
-  function createWindow () {
-    // Create the browser window.
-    win = new BrowserWindow({width: 1024, height: 720, label: "Chess.com"})
-  
-    // and load the index.html of the app.
-    win.loadURL(url.format({
-      pathname: 'chess.com',
-      protocol: 'https:',
-      slashes: true
-    }))
-  }
-  
-  app.whenReady().then(createWindow)
+const APP_URL = 'https://www.chess.com/';
+
+let win = null;
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1024,
+    height: 720,
+    title: 'Chess.com',
+    autoHideMenuBar: true,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  Menu.setApplicationMenu(null);
+
+  // Allow normal HTTP(S) popups (e.g. OAuth sign-in), but hand other protocols to the OS.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) return { action: 'allow' };
+    shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  win.loadURL(APP_URL);
+}
+
+app.whenReady().then(() => {
+  createWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
