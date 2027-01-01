@@ -1,10 +1,14 @@
 name: release
+
 on:
   push:
     branches: ["main"]
     paths-ignore: ["**/*.md", "**/*.yml"] # Ignore changes to markdown and workflow files
   workflow_dispatch:
-  
+
+permissions:
+  contents: write
+
 jobs:
   # Build job
   build:
@@ -13,24 +17,13 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 16
-      - name: Cache dependencies
-        id: cache-nodemodules
-        uses: actions/cache@v3
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: client/desktop/node_modules
-          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-build-${{ env.cache-name }}-
-            ${{ runner.os }}-build-
-            ${{ runner.os }}-
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/desktop/package-lock.json
       - name: Install dependencies
-        if: steps.cache-nodemodules.outputs.cache-hit != 'true'
         working-directory: client/desktop/
         run: npm ci
       - name: Build
@@ -46,22 +39,22 @@ jobs:
         working-directory: client/desktop/
         run: tar -zcf build-${{ runner.os }}.tar.gz build
       - name: Upload artifact
-        uses: actions/upload-artifact@main
+        uses: actions/upload-artifact@v7
         with:
           name: build-${{ runner.os }}
           path: client/desktop/build-${{ runner.os }}.tar.gz
-          retention-days: ${{ inputs.retention-days }}
+          retention-days: 7
   # Release job
   release:
     needs: build
     runs-on: ubuntu-latest
     steps:
     - name: Download macOS artifact
-      uses: actions/download-artifact@v2
+      uses: actions/download-artifact@v8
       with:
         name: build-macOS
     - name: Download Windows artifact
-      uses: actions/download-artifact@v2
+      uses: actions/download-artifact@v8
       with:
         name: build-Windows
     - name: Extract artifacts
@@ -70,14 +63,12 @@ jobs:
         mkdir windows
         tar xzf build-macOS.tar.gz -C osx/
         tar xzf build-Windows.tar.gz -C windows/
-        ls -lR | more
     - name: Repackage distributibles
       run: |
         mkdir dist
         cp -r osx/build/osx-arm/Chess.com-darwin-arm64/Chess.com.app dist/Chess.com-macOS-arm64.app
         cp -r osx/build/osx-intel/Chess.com-darwin-x64/Chess.com.app dist/Chess.com-macOS-x64.app
         cp -r windows/build/win64/Chess.com-win32-x64/ dist/Chess.com-Windows-x64/
-        ls -lR | more
     - name: Archive distributibles
       run: |
         cd dist/
@@ -86,11 +77,9 @@ jobs:
         tar -I 'pigz -9' -cf Chess.com-Windows-x64.tar.gz Chess.com-Windows-x64/
     - name: Create release tag
       id: create_tag
-      run: |
-        echo "::set-output name=tag::$(date +%Y.%m.%d.%H%M%S)"
+      run: echo "tag=$(date +%Y.%m.%d.%H%M%S)" >> "$GITHUB_OUTPUT"
     - name: Release
-      id: create_release
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ steps.create_tag.outputs.tag }}
         generate_release_notes: true
@@ -98,9 +87,3 @@ jobs:
           dist/Chess.com-macOS-arm64.tar.gz
           dist/Chess.com-macOS-x64.tar.gz
           dist/Chess.com-Windows-x64.tar.gz
-    - name: Publish release
-      uses: eregon/publish-release@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        release_id: ${{ steps.create_release.outputs.id }}

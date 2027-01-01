@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stockfish Analysis</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Stockfish Analysis</h1>
+    <span id="engine-status" class="status">Engine idle</span>
+  </header>
+  <main>
+    <section class="board-area">
+      <div class="board-wrap">
+        <div class="eval-bar" title="White advantage"><div id="eval-fill" class="eval-fill"></div><span id="eval-label"></span></div>
+        <div id="board" class="board" role="grid" aria-label="Chessboard"></div>
+      </div>
+      <div class="fen-row">
+        <input id="fen" spellcheck="false" aria-label="FEN">
+        <button id="load-fen">Load FEN</button>
+        <button id="reset">Start</button>
+        <button id="flip">Flip</button>
+      </div>
+    </section>
+    <section class="info-area">
+      <div class="controls">
+        <button id="analyze" class="primary">Analyze</button>
+        <button id="stop" disabled>Stop</button>
+        <label>Limit
+          <select id="limit-mode">
+            <option value="depth">Depth</option>
+            <option value="movetime">Time (ms)</option>
+            <option value="infinite">Infinite</option>
+          </select>
+        </label>
+        <input id="limit-value" type="number" min="1" max="300" value="16" aria-label="Limit value">
+      </div>
+      <div class="toggles">
+        <label><input id="follow-board" type="checkbox" checked> Follow chess.com board</label>
+        <label><input id="auto-analyze" type="checkbox" checked> Auto-analyze</label>
+        <label><input id="chess-arrow" type="checkbox" checked> Arrow on chess.com</label>
+      </div>
+      <div class="stats">
+        <div><span>Depth</span><strong id="stat-depth">–</strong></div>
+        <div><span>Nodes</span><strong id="stat-nodes">–</strong></div>
+        <div><span>NPS</span><strong id="stat-nps">–</strong></div>
+        <div><span>Time</span><strong id="stat-time">–</strong></div>
+      </div>
+      <h2>Best line</h2>
+      <p id="pv" class="pv">Press Analyze to evaluate this position.</p>
+      <p id="bestmove" class="bestmove"></p>
+      <h2>Moves</h2>
+      <p id="moves" class="moves"></p>
+      <p id="message" class="message" role="status"></p>
+      <p class="license">Engine: Stockfish 19 Lite WASM (GPLv3) &middot; offline local analysis</p>
+    </section>
+  </main>
+  <script src="vendor/chess.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
