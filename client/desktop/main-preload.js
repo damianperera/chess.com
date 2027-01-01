@@ -11,10 +11,12 @@ contextBridge.exposeInMainWorld('sfDesktop', {
   onBoard: (cb) => subscribe('sf:board', cb),
   onBestMove: (cb) => subscribe('sf:bestmove', cb),
   onSettings: (cb) => subscribe('sf:settings-changed', cb),
+  onBookMove: (cb) => subscribe('sf:bookmove', cb),
   send: (command) => ipcRenderer.invoke('sf:command', command),
   stop: () => ipcRenderer.invoke('sf:stop'),
   getSettings: () => ipcRenderer.invoke('sf:settings:get'),
   setSettings: (patch) => ipcRenderer.invoke('sf:settings:set', patch),
   currentBoard: () => ipcRenderer.invoke('sf:board-current'),
-  setOpeningMode: (active) => ipcRenderer.invoke('sf:opening-mode', active),
+  getOpenings: () => ipcRenderer.invoke('sf:openings'),
+  selectOpening: (id) => ipcRenderer.invoke('sf:opening-select', id),
 });

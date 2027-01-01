@@ -25,7 +25,7 @@
 The app bundles [Stockfish 19 Lite WASM](https://github.com/nmrugg/stockfish.js) for offline local analysis.
 
 - A compact **Stockfish panel** is always shown in the bottom-left corner of the main window; press **`~`** (backtick/tilde) to hide or show it. It displays the evaluation, search depth, best move, PV, and a green best-move arrow drawn directly on the chess.com board — no extra window or shortcut needed.
-- **Opening selector**: choose from 50+ ECO openings to analyze that opening's position, or leave it on **Auto-detect (live board)** to show the opening recognized from the current game's moves. **Resume live board** returns to following the game.
+- **Opening repertoire selector**: pick an opening (56 lines, including the **Alien Gambit**: `1. e4 c6 2. d4 d5 3. Nd2 dxe4 4. Nxe4 Nf6 5. Ng5 h6 6. Nxf7`) and the arrow suggests that opening's next move as long as the board follows the line; if you deviate, it switches back to Stockfish's best moves (**Off book — Stockfish**). Leave it on **Auto (Stockfish best moves)** for pure engine suggestions; the panel still detects the opening being played from the game's moves.
 - **Customization** (⚙ button in the panel, saved between runs): search depth, arrow color/width/opacity, panel corner and width, text scale, and toggles for auto-analysis, the arrow, eval, and PV.
 - Press `Cmd/Ctrl+Shift+B` (or **View → Chess.com Analysis Board**) to jump to a board if you're on the homepage.
 - Toggle **View → Auto-analyze Best Move** and **View → Show Best-Move Arrow** from the menu as well.

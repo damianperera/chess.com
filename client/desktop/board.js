@@ -91,9 +91,10 @@ const ARROW_SCRIPT = `(({ from, to, flipped, color, width, opacity }) => {
   const len = Math.hypot(dx, dy) || 1;
   const ux = dx / len;
   const uy = dy / len;
-  const start = { x: a.x + ux * 3.2, y: a.y + uy * 3.2 };
-  const end = { x: b.x - ux * 3.2, y: b.y - uy * 3.2 };
-  const head = 5.5;
+  const inset = Math.min(3.2, len * 0.2);
+  const start = { x: a.x + ux * inset, y: a.y + uy * inset };
+  const end = { x: b.x - ux * inset, y: b.y - uy * inset };
+  const head = Math.min(5.5, len * 0.35);
   const wing = 3.2;
   const base = { x: end.x - ux * head, y: end.y - uy * head };
   const px = -uy;
