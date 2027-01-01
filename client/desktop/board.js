@@ -69,7 +69,7 @@ const READ_BOARD_SCRIPT = `(() => {
   return { placement, castling: castling || '-', turn, flipped, highlights };
 })()`;
 
-const ARROW_SCRIPT = `(({ from, to, flipped }) => {
+const ARROW_SCRIPT = `(({ from, to, flipped, color, width, opacity }) => {
   document.querySelectorAll('svg#sf-bestmove-arrow').forEach((e) => e.remove());
   const board = [...document.querySelectorAll('wc-chess-board, chess-board, #board, [class*="chessboard"]')]
     .find((el) => {
@@ -116,15 +116,15 @@ const ARROW_SCRIPT = `(({ from, to, flipped }) => {
   line.setAttribute('y1', start.y);
   line.setAttribute('x2', (base.x + ux * 1.5).toString());
   line.setAttribute('y2', (base.y + uy * 1.5).toString());
-  line.setAttribute('stroke', '#81b64c');
-  line.setAttribute('stroke-width', '2.8');
+  line.setAttribute('stroke', color || '#81b64c');
+  line.setAttribute('stroke-width', String(width || 2.8));
   line.setAttribute('stroke-linecap', 'round');
-  line.setAttribute('opacity', '0.9');
+  line.setAttribute('opacity', String(opacity ?? 0.9));
 
   const arrowhead = document.createElementNS(ns, 'polygon');
   arrowhead.setAttribute('points', points);
-  arrowhead.setAttribute('fill', '#81b64c');
-  arrowhead.setAttribute('opacity', '0.95');
+  arrowhead.setAttribute('fill', color || '#81b64c');
+  arrowhead.setAttribute('opacity', String(Math.min(1, (opacity ?? 0.9) + 0.05)));
 
   svg.append(line, arrowhead);
   if (getComputedStyle(board).position === 'static') board.style.position = 'relative';
@@ -161,8 +161,14 @@ class BoardTracker {
     this.flipped = false;
     this.bestMove = null;
     this.showArrow = true;
+    this.arrowStyle = { color: '#81b64c', width: 2.8, opacity: 0.9 };
     this.busy = false;
     this.timer = null;
+  }
+
+  setArrowStyle(style) {
+    this.arrowStyle = { ...this.arrowStyle, ...style };
+    if (this.bestMove && this.showArrow) this.setBestMove(`${this.bestMove.from}${this.bestMove.to}`);
   }
 
   start() {
@@ -238,7 +244,12 @@ class BoardTracker {
   }
 
   drawArrow(move) {
-    const payload = JSON.stringify({ from: move.from, to: move.to, flipped: this.flipped });
+    const payload = JSON.stringify({
+      from: move.from,
+      to: move.to,
+      flipped: this.flipped,
+      ...this.arrowStyle,
+    });
     return this.win.webContents.executeJavaScript(`(${ARROW_SCRIPT})(${payload})`);
   }
 

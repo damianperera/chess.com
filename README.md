@@ -24,9 +24,11 @@
 ## Stockfish engine analysis
 The app bundles [Stockfish 19 Lite WASM](https://github.com/nmrugg/stockfish.js) for offline local analysis.
 
-- The board reader follows the chess.com board automatically: piece placement, side to move, and board orientation are read from the rendered board, and a green arrow for Stockfish's best move is drawn directly over the main window's board — no extra window or shortcut needed.
+- A compact **Stockfish panel** is always shown in the bottom-left corner of the main window; press **`~`** (backtick/tilde) to hide or show it. It displays the evaluation, search depth, best move, PV, and a green best-move arrow drawn directly on the chess.com board — no extra window or shortcut needed.
+- **Opening selector**: choose from 50+ ECO openings to analyze that opening's position, or leave it on **Auto-detect (live board)** to show the opening recognized from the current game's moves. **Resume live board** returns to following the game.
+- **Customization** (⚙ button in the panel, saved between runs): search depth, arrow color/width/opacity, panel corner and width, text scale, and toggles for auto-analysis, the arrow, eval, and PV.
 - Press `Cmd/Ctrl+Shift+B` (or **View → Chess.com Analysis Board**) to jump to a board if you're on the homepage.
-- Toggle **View → Auto-analyze Best Move** and **View → Show Best-Move Arrow** to turn the automatic analysis/overlay on or off.
+- Toggle **View → Auto-analyze Best Move** and **View → Show Best-Move Arrow** from the menu as well.
 - **View → Engine Analysis Window (Stockfish)** opens an optional detailed panel (eval bar, PV, FEN input, local board); `Cmd/Ctrl+Shift+F` (**Analyze FEN from Clipboard**) opens it with a copied FEN.
 
 Castling rights and en-passant targets are inferred from the visible pieces (chess.com does not expose them in the DOM), so those edge cases may be inaccurate during analysis.

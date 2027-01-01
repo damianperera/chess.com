@@ -1,0 +1,37 @@
+<div id="sf-overlay" class="sf-panel">
+  <div class="sf-head">
+    <span class="sf-title">♞ Stockfish 19</span>
+    <span class="sf-mode" id="sf-mode"></span>
+    <button id="sf-settings-btn" class="sf-icon" title="Customize">⚙</button>
+    <button id="sf-hide-btn" class="sf-icon" title="Hide (~)">×</button>
+  </div>
+  <div class="sf-body">
+    <div class="sf-metrics" id="sf-metrics">
+      <span id="sf-eval">…</span>
+      <span id="sf-depth">depth –</span>
+      <span id="sf-best"></span>
+    </div>
+    <div id="sf-pv" class="sf-pv">Waiting for board…</div>
+    <div class="sf-opening-row">
+      <label for="sf-opening">Opening</label>
+      <select id="sf-opening"></select>
+    </div>
+    <div id="sf-opening-info" class="sf-opening-info"></div>
+    <div id="sf-settings" class="sf-settings" hidden>
+      <div class="sf-row"><label>Search depth <b id="sf-depth-val">16</b></label><input id="sf-depth-range" type="range" min="6" max="22" step="1"></div>
+      <div class="sf-row"><label>Arrow color</label><input id="sf-color" type="color"></div>
+      <div class="sf-row"><label>Arrow width <b id="sf-width-val">2.8</b></label><input id="sf-width-range" type="range" min="1" max="6" step="0.2"></div>
+      <div class="sf-row"><label>Arrow opacity <b id="sf-opacity-val">0.9</b></label><input id="sf-opacity-range" type="range" min="0.3" max="1" step="0.05"></div>
+      <div class="sf-row"><label>Corner</label><select id="sf-corner"><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option><option value="top-left">Top left</option><option value="top-right">Top right</option></select></div>
+      <div class="sf-row"><label>Panel width <b id="sf-width-panel-val">300</b></label><input id="sf-panel-range" type="range" min="220" max="420" step="10"></div>
+      <div class="sf-row"><label>Text scale <b id="sf-scale-val">1.0</b></label><input id="sf-scale-range" type="range" min="0.8" max="1.3" step="0.05"></div>
+      <div class="sf-checks">
+        <label><input id="sf-auto" type="checkbox"> Auto-analyze</label>
+        <label><input id="sf-arrow" type="checkbox"> Best-move arrow</label>
+        <label><input id="sf-show-eval" type="checkbox"> Eval</label>
+        <label><input id="sf-show-pv" type="checkbox"> PV</label>
+      </div>
+      <div class="sf-foot">Press <b>~</b> to toggle this panel</div>
+    </div>
+  </div>
+</div>

@@ -10,15 +10,18 @@ const path = require('path');
 const { validateFen } = require('chess.js');
 const { StockfishEngine } = require('./engine');
 const { BoardTracker } = require('./board');
+const { OverlayManager } = require('./overlay/manager');
+const { load, save, sanitize } = require('./settings');
 
 const APP_URL = 'https://www.chess.com/';
-const ANALYSIS_DEPTH = 16;
 const FEN_PATTERN = /[rnbqkpRNBQKP1-8]{1,8}(?:\/[rnbqkpRNBQKP1-8]{1,8}){7} [wb] [KQkq-]{1,4} [a-h1-8-] \d+ \d+/;
 
 let win = null;
 let analysisWindow = null;
 let boardTracker = null;
-let autoAnalyze = true;
+let overlay = null;
+let settings = load(app.getPath('userData'));
+let openingPreview = false;
 let lastAnalyzedFen = null;
 const engine = new StockfishEngine();
 
@@ -26,22 +29,52 @@ engine.onLine((line) => {
   if (line.startsWith('bestmove ')) {
     const uci = line.split(/\s+/)[1];
     if (boardTracker) boardTracker.setBestMove(uci);
+    if (overlay) overlay.send('sf:bestmove', uci);
   }
+  if (overlay) overlay.send('sf:line', line);
   if (analysisWindow && !analysisWindow.isDestroyed()) {
     analysisWindow.webContents.send('engine:line', line);
   }
 });
 
 async function analyzeFen(fen) {
-  if (!autoAnalyze || !fen || fen === lastAnalyzedFen) return;
+  if (!settings.autoAnalyze || openingPreview || !fen || fen === lastAnalyzedFen) return;
   lastAnalyzedFen = fen;
   if (boardTracker) boardTracker.clearArrow();
   try {
     await engine.send('ucinewgame');
     await engine.send(`position fen ${fen}`);
-    await engine.send(`go depth ${ANALYSIS_DEPTH}`);
+    await engine.send(`go depth ${Math.round(settings.depth)}`);
   } catch {
     lastAnalyzedFen = null;
+  }
+}
+
+function applySettings(patch) {
+  const clean = sanitize(patch);
+  settings = { ...settings, ...clean };
+  save(app.getPath('userData'), settings);
+  if (boardTracker) {
+    boardTracker.setShowArrow(settings.showArrow);
+    boardTracker.setArrowStyle({
+      color: settings.arrowColor,
+      width: settings.arrowWidth,
+      opacity: settings.arrowOpacity,
+    });
+  }
+  if (overlay) overlay.send('sf:settings-changed', settings);
+  if ('depth' in clean || 'autoAnalyze' in clean) {
+    lastAnalyzedFen = null;
+    if (!openingPreview && boardTracker && boardTracker.lastFen && settings.autoAnalyze) {
+      analyzeFen(boardTracker.lastFen);
+    }
+  }
+  const menu = Menu.getApplicationMenu();
+  if (menu) {
+    for (const [label, value] of [['Auto-analyze Best Move', settings.autoAnalyze], ['Show Best-Move Arrow', settings.showArrow]]) {
+      const item = menu.items.flatMap((i) => i.submenu ? i.submenu.items : []).find((i) => i.label === label);
+      if (item) item.checked = value;
+    }
   }
 }
 
@@ -52,6 +85,7 @@ function createWindow() {
     title: 'Chess.com',
     autoHideMenuBar: true,
     webPreferences: {
+      preload: path.join(__dirname, 'main-preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -65,18 +99,29 @@ function createWindow() {
     return { action: 'deny' };
   });
 
-  win.loadURL(APP_URL);
+  overlay = new OverlayManager(win, __dirname);
 
   boardTracker = new BoardTracker(win, ({ fen, flipped }) => {
     analyzeFen(fen);
+    overlay.ensure();
+    if (overlay.present) overlay.send('sf:board', { fen, flipped });
     if (analysisWindow && !analysisWindow.isDestroyed()) {
       analysisWindow.webContents.send('board:update', { fen, flipped });
     }
   });
+  boardTracker.setShowArrow(settings.showArrow);
+  boardTracker.setArrowStyle({
+    color: settings.arrowColor,
+    width: settings.arrowWidth,
+    opacity: settings.arrowOpacity,
+  });
   boardTracker.start();
+
+  win.loadURL(APP_URL);
   win.on('closed', () => {
     boardTracker.stop();
     boardTracker = null;
+    overlay = null;
   });
 }
 
@@ -127,27 +172,20 @@ function buildMenu() {
           click: () => win.loadURL('https://www.chess.com/analysis'),
         },
         {
+          label: 'Toggle Stockfish Panel (~)',
+          click: () => overlay && overlay.toggle(),
+        },
+        {
           label: 'Auto-analyze Best Move',
           type: 'checkbox',
-          checked: true,
-          click: (item) => {
-            autoAnalyze = item.checked;
-            lastAnalyzedFen = null;
-            if (autoAnalyze) {
-              if (boardTracker && boardTracker.lastFen) analyzeFen(boardTracker.lastFen);
-            } else if (boardTracker) {
-              boardTracker.setBestMove(null);
-              boardTracker.clearArrow();
-            }
-          },
+          checked: settings.autoAnalyze,
+          click: (item) => applySettings({ autoAnalyze: item.checked }),
         },
         {
           label: 'Show Best-Move Arrow',
           type: 'checkbox',
-          checked: true,
-          click: (item) => {
-            if (boardTracker) boardTracker.setShowArrow(item.checked);
-          },
+          checked: settings.showArrow,
+          click: (item) => applySettings({ showArrow: item.checked }),
         },
         {
           label: 'Engine Analysis Window (Stockfish)',
@@ -168,8 +206,19 @@ ipcMain.handle('engine:start', () => engine.start());
 ipcMain.handle('engine:command', (_event, command) => engine.send(command));
 ipcMain.handle('engine:stop', () => engine.stop());
 ipcMain.handle('board:current', () => boardTracker ? { fen: boardTracker.lastFen, flipped: boardTracker.flipped } : null);
-ipcMain.handle('board:set-arrow', (_event, enabled) => {
-  if (boardTracker) boardTracker.setShowArrow(enabled);
+ipcMain.handle('board:set-arrow', (_event, enabled) => applySettings({ showArrow: enabled }));
+
+ipcMain.handle('sf:command', (_event, command) => engine.send(command));
+ipcMain.handle('sf:stop', () => engine.stop());
+ipcMain.handle('sf:settings:get', () => settings);
+ipcMain.handle('sf:settings:set', (_event, patch) => applySettings(patch));
+ipcMain.handle('sf:board-current', () => boardTracker ? { fen: boardTracker.lastFen, flipped: boardTracker.flipped } : null);
+ipcMain.handle('sf:opening-mode', (_event, active) => {
+  openingPreview = !!active;
+  if (!openingPreview) {
+    lastAnalyzedFen = null;
+    if (boardTracker) boardTracker.clearArrow();
+  }
 });
 
 app.whenReady().then(() => {
